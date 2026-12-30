@@ -1,26 +1,55 @@
 {
-  "name": "Tech Research Pipeline",
+  "name": "Cloud Architecture Research & Risk-Gated Decision Pipeline",
+  "max_budget_usd": 0.25,
   "tasks": [
     {
       "id": "fetch_aws",
-      "prompt": "Write a 2-sentence summary of AWS Lambda.",
+      "prompt": "Write a 2-sentence architectural summary of AWS SQS with Dead-Letter Queues.",
       "dependencies": [],
       "output_schema": "TechSummary"
     },
     {
       "id": "fetch_gcp",
-      "prompt": "Write a 2-sentence summary of Google Cloud Functions.",
+      "prompt": "Write a 2-sentence architectural summary of Google Cloud Pub/Sub.",
       "dependencies": [],
       "output_schema": "TechSummary"
     },
     {
       "id": "compare",
-      "prompt": "Read the following summaries:\nAWS: {fetch_aws.summary}\nGCP: {fetch_gcp.summary}\n\nWrite a 1-paragraph conclusion comparing the two.",
-      "dependencies": [
-        "fetch_aws",
-        "fetch_gcp"
-      ],
+      "prompt": "Compare the two messaging architectures:\nAWS: {fetch_aws.summary}\nGCP: {fetch_gcp.summary}",
+      "dependencies": ["fetch_aws", "fetch_gcp"],
       "output_schema": "ComparisonOutput"
+    },
+    {
+      "id": "risk_check",
+      "prompt": "Assess operational migration risk based on: {compare.comparison_summary}",
+      "dependencies": ["compare"],
+      "output_schema": "RiskAssessment"
+    },
+    {
+      "id": "high_risk_mitigation",
+      "prompt": "Draft mitigation plan for HIGH risk: {risk_check.rationale}",
+      "dependencies": ["risk_check"],
+      "output_schema": "DecisionOutput",
+      "requires_approval": true,
+      "condition": {
+        "dependency": "risk_check",
+        "field": "risk_level",
+        "operator": "eq",
+        "value": "HIGH"
+      }
+    },
+    {
+      "id": "low_risk_proceed",
+      "prompt": "Finalize rollout decision for low risk: {risk_check.rationale}",
+      "dependencies": ["risk_check"],
+      "output_schema": "DecisionOutput",
+      "condition": {
+        "dependency": "risk_check",
+        "field": "risk_level",
+        "operator": "ne",
+        "value": "HIGH"
+      }
     }
   ]
 }

@@ -1,51 +1,27 @@
-# ========================
-# 1. Environment & Secrets
-# ========================
+# Secrets & Cloud Keys
 .env
-*.pem
+.env.*
+!.env.example
+*.pem*
 *.key
+*:Zone.Identifier
+k8s/secret.yaml
 
-# ========================
-# 2. Python & Virtual Env
-# ========================
-venv/
-env/
+# Terraform State
+infrastructure/.terraform/
+infrastructure/*.tfstate
+infrastructure/*.tfstate.*
+infrastructure/.terraform.lock.hcl
+
+# Python artifacts
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
+*.py[cod]
+*$py.class
+*.egg-info/
+venv/
+.venv/
 .pytest_cache/
 
-# ========================
-# 3. Terraform (CRITICAL)
-# ========================
-# Local .terraform directories
-**/.terraform/*
-
-# .tfstate files (Contains your raw cloud architecture secrets!)
-*.tfstate
-*.tfstate.*
-terraform.tfstate
-
-# Crash logs
-crash.log
-crash.*.log
-
-# Ignore override files
-override.tf
-override.tf.json
-*_override.tf
-*_override.tf.json
-
-# Ignore variables files
-*.tfvars
-*.tfvars.json
-
-# ========================
-# 4. IDEs & OS Files
-# ========================
+# IDE
 .idea/
 .vscode/
-*.swp
-.DS_Store
-Thumbs.db

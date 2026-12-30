@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: leviathan-config
+  namespace: leviathan
+data:
+  APP_ENV: "kubernetes"
+  REDIS_URL: "redis://leviathan-redis:6379/0"
+  LOCALSTACK_ENDPOINT: "http://leviathan-localstack:4566"
+  AWS_REGION: "us-east-1"
+  LLM_PROVIDER: "mock"
+  FAST_MODEL_ID: "gemini-3.5-flash-lite"
+  STRONG_MODEL_ID: "gemini-2.5-flash"
+  SQS_VISIBILITY_TIMEOUT: "20"
+  SQS_MAX_RECEIVE_COUNT: "3"

@@ -30,11 +30,11 @@ jobs:
       - name: Run Python Linter
         run: |
           # Stop the build if there are Python syntax errors or undefined names
-          flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+          flake8 src/ tests/ benchmarks/ --count --select=E9,F63,F7,F82 --show-source --statistics
 
-      - name: Run Automated DAG Unit Tests
+      - name: Run Automated DAG & FinOps Unit Tests
         run: |
-          pytest tests/ -v
+          PYTHONPATH=src pytest tests/ -v
 
   terraform-validation:
     name: Infrastructure as Code (IaC) Validation

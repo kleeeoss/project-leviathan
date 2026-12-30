@@ -1,18 +1,111 @@
 services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-leviathan}
+    ports:
+      - "5434:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./src/leviathan/storage/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d leviathan"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6381:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
   localstack:
-    container_name: leviathan_localstack
-    image: localstack/localstack:latest
+    image: localstack/localstack:3.4
     ports:
       - "127.0.0.1:4566:4566"
-      - "127.0.0.1:4510-4559:4510-4559"
-
     environment:
       SERVICES: sqs
       AWS_DEFAULT_REGION: us-east-1
-      LOCALSTACK_AUTH_TOKEN: ls-CoTIbIFO-2964-BoVE-zIME-zIFUKipo81cc
+      PERSISTENCE: "0"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:4566/_localstack/health | grep -q sqs"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
 
-    volumes:
-      - leviathan_localstack_data:/var/lib/localstack
+  orchestrator:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: leviathan:v2
+    ports:
+      - "8080:8080"
+    environment:
+      NODE_ID: orchestrator-1
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/leviathan
+      REDIS_URL: redis://redis:6379/0
+      LOCALSTACK_ENDPOINT: http://localstack:4566
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+      VERTEX_PROJECT_ID: ${VERTEX_PROJECT_ID:-project-6d3877ae-baae-4159-a77}
+      FAST_MODEL_ID: ${FAST_MODEL_ID:-gemini-3.5-flash-lite}
+      STRONG_MODEL_ID: ${STRONG_MODEL_ID:-gemini-2.5-flash}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      localstack:
+        condition: service_healthy
+
+  worker-1:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: leviathan:v2
+    pull_policy: never
+    command: ["python", "-m", "leviathan.worker.runner"]
+    healthcheck:
+      disable: true
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/leviathan
+      REDIS_URL: redis://redis:6379/0
+      LOCALSTACK_ENDPOINT: http://localstack:4566
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+      VERTEX_PROJECT_ID: ${VERTEX_PROJECT_ID:-project-6d3877ae-baae-4159-a77}
+      FAST_MODEL_ID: ${FAST_MODEL_ID:-gemini-3.5-flash-lite}
+      STRONG_MODEL_ID: ${STRONG_MODEL_ID:-gemini-2.5-flash}
+    depends_on:
+      orchestrator:
+        condition: service_healthy
+
+  worker-2:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: leviathan:v2
+    pull_policy: never
+    command: ["python", "-m", "leviathan.worker.runner"]
+    healthcheck:
+      disable: true
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/leviathan
+      REDIS_URL: redis://redis:6379/0
+      LOCALSTACK_ENDPOINT: http://localstack:4566
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+      VERTEX_PROJECT_ID: ${VERTEX_PROJECT_ID:-project-6d3877ae-baae-4159-a77}
+      FAST_MODEL_ID: ${FAST_MODEL_ID:-gemini-3.5-flash-lite}
+      STRONG_MODEL_ID: ${STRONG_MODEL_ID:-gemini-2.5-flash}
+    depends_on:
+      orchestrator:
+        condition: service_healthy
 
 volumes:
-  leviathan_localstack_data:
+  pgdata:

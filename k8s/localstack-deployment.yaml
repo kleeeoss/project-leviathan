@@ -1,0 +1,52 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: leviathan-localstack
+  namespace: leviathan
+spec:
+  selector:
+    app: leviathan-localstack
+  ports:
+    - name: edge
+      port: 4566
+      targetPort: 4566
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: leviathan-localstack
+  namespace: leviathan
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: leviathan-localstack
+  template:
+    metadata:
+      labels:
+        app: leviathan-localstack
+    spec:
+      containers:
+        - name: localstack
+          image: localstack/localstack:3.4
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 4566
+          env:
+            - name: SERVICES
+              value: "sqs"
+            - name: AWS_DEFAULT_REGION
+              value: "us-east-1"
+          readinessProbe:
+            httpGet:
+              path: /_localstack/health
+              port: 4566
+            initialDelaySeconds: 8
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "512Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
